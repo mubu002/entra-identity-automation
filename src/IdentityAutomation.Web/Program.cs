@@ -9,8 +9,9 @@ using Microsoft.Identity.Web.UI;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var authMode = ResolveAuthMode(builder.Configuration);
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOptions.SectionName));
-var authMode = builder.Configuration.GetSection(AuthOptions.SectionName)["Mode"] ?? AuthModes.Demo;
+builder.Services.PostConfigure<AuthOptions>(options => options.Mode = authMode);
 
 var dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 Directory.CreateDirectory(dataDirectory);
@@ -18,7 +19,6 @@ var sqlite = builder.Configuration.GetConnectionString("Audit")
              ?? $"Data Source={Path.Combine(dataDirectory, "identity-automation.db")}";
 
 builder.Services.AddIdentityAutomationInfrastructure(builder.Configuration, sqlite);
-builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<Microsoft.AspNetCore.Authentication.IClaimsTransformation, AppRoleClaimsTransformation>();
 
 if (string.Equals(authMode, AuthModes.EntraId, StringComparison.OrdinalIgnoreCase))
@@ -102,4 +102,16 @@ app.MapRazorPages();
 
 app.Run();
 
-public partial class Program;
+public partial class Program
+{
+    internal static string ResolveAuthMode(IConfiguration configuration)
+    {
+        var fromEnv = configuration["AUTH_MODE"];
+        if (!string.IsNullOrWhiteSpace(fromEnv))
+        {
+            return fromEnv;
+        }
+
+        return configuration.GetSection(AuthOptions.SectionName)["Mode"] ?? AuthModes.Demo;
+    }
+}
