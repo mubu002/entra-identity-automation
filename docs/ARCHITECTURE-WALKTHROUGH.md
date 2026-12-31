@@ -2,7 +2,7 @@
 
 These are my interview notes for this repository. I explain why I shaped the code this way, not just where the files sit.
 
-PRs #2, #3 and #4 add the mover guard, audit filters and CSV export, and the PowerShell leaver dry-run. I describe those choices here even if they are not merged yet.
+The mover guard, audit filters and CSV export, and the PowerShell leaver dry-run are part of this design. I describe those choices here.
 
 ## Layers
 

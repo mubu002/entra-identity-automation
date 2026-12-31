@@ -25,8 +25,8 @@ The demo identities are fictional. They are not Innovasjon Norge staff.
 - Joiner: create the user, assign groups for the job function, assign a Microsoft 365 licence.
 - Mover: update title and department, reconcile groups and licences with the new function. I reject a mover on a disabled account so a leaver cannot get access back through a job change.
 - Leaver: disable the account, revoke sign-in sessions, remove group memberships, remove licences.
-- Audit: append-only record of who did what, to whom, when, and whether it succeeded. ITAdmin only.
-- Authorization: Employee can read the directory. HRManager and ITAdmin can run lifecycle. Only ITAdmin can read the audit log.
+- Audit: append-only record of who did what, to whom, when, and whether it succeeded. ITAdmin only. I added filters and an ITAdmin-only CSV export for access reviews.
+- Authorization: Employee can read the directory. HRManager and ITAdmin can run lifecycle. Only ITAdmin can read or export the audit log.
 
 I run leaver steps in that order on purpose. Disable first so a new sign-in fails. Revoke sessions next so existing refresh tokens die. Then strip groups and licences. If one step fails, the remaining leaver steps still run, and the run is marked Partial.
 
@@ -67,6 +67,12 @@ docker run --rm -p 8080:8080 entra-identity-automation
 
 ```bash
 dotnet test
+```
+
+Leaver dry-run (no Graph call):
+
+```bash
+pwsh ./scripts/Invoke-Leaver.ps1 -UserPrincipalName lars.berg@nordlys.example -WhatIf
 ```
 
 ## Configuration
@@ -128,7 +134,7 @@ This is a working MVP, not a production IAM platform.
 - Ticket triage is not built. A later page could classify access, password/MFA, hardware, software and other, with an offline classifier in demo mode and Azure OpenAI behind config.
 - There is no Bicep under `/infra` yet (Container Apps or App Service, Key Vault, managed identity, Log Analytics).
 - There is no deploy workflow. A later `workflow_dispatch` job can use `azure/login` with OIDC federated credentials and no stored client secret.
-- Joiner and leaver are not yet available as PowerShell (`Microsoft.Graph`) or Bash (`az` / Graph REST) scripts with `-WhatIf` on `main`. That work is in a separate pull request.
+- I added a PowerShell leaver dry-run in `scripts/Invoke-Leaver.ps1`. A matching joiner script and Bash versions are not built yet.
 - The portal uses OIDC. SAML 2.0 is a separate Entra federation option for other apps; it is not implemented here.
 - Graph group IDs in the demo catalog are placeholders until they are pointed at a real tenant.
 - SQLite on a hosted demo resets when the process restarts.

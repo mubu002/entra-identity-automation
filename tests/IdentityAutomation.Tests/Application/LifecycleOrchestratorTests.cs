@@ -76,6 +76,45 @@ public sealed class LifecycleOrchestratorTests
     }
 
     [Fact]
+    public async Task Mover_rejects_disabled_account()
+    {
+        var harness = Harness.Create();
+        var target = (await harness.Directory.ListUsersAsync()).First(u => u.DisplayName == "Ole Strand");
+        target.AccountEnabled.Should().BeFalse();
+
+        var act = async () => await harness.Orchestrator.MoveAsync(
+            new MoverRequest(target.Id, "Finance Controller", "Finance", JobFunction.Finance, "Should not restore access"),
+            harness.HrActor);
+
+        await act.Should().ThrowAsync<LifecycleException>().WithMessage("*disabled*");
+
+        var unchanged = await harness.Directory.GetUserAsync(target.Id);
+        unchanged!.AccountEnabled.Should().BeFalse();
+        unchanged.Department.Should().Be(target.Department);
+        unchanged.GroupIds.Should().BeEmpty();
+        unchanged.LicenseSkuIds.Should().BeEmpty();
+        unchanged.Function.Should().Be(target.Function);
+    }
+
+    [Fact]
+    public async Task Mover_rejects_account_disabled_by_leaver_and_does_not_restore_access()
+    {
+        var harness = Harness.Create();
+        var target = (await harness.Directory.ListUsersAsync()).First(u => u.DisplayName == "Emil Hagen");
+        await harness.Orchestrator.OffboardAsync(target.Id, harness.HrActor, "Last working day");
+
+        var act = async () => await harness.Orchestrator.MoveAsync(
+            new MoverRequest(target.Id, "Advisor", "Innovation Services", JobFunction.Employee, "Tried to move a leaver"),
+            harness.HrActor);
+
+        await act.Should().ThrowAsync<LifecycleException>().WithMessage("*disabled*");
+        var updated = await harness.Directory.GetUserAsync(target.Id);
+        updated!.AccountEnabled.Should().BeFalse();
+        updated.GroupIds.Should().BeEmpty();
+        updated.LicenseSkuIds.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Joiner_rejects_duplicate_upn()
     {
         var harness = Harness.Create();
