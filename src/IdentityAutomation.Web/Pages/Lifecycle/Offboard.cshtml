@@ -1,0 +1,27 @@
+@page
+@model IdentityAutomation.Web.Pages.Lifecycle.OffboardModel
+@{
+    ViewData["Title"] = "Leaver";
+}
+
+<h1>Leaver offboarding</h1>
+<p class="lead">Disable the account, revoke sessions, remove groups and licences. Each step is written to the audit log.</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-error">@Model.Error</div>
+}
+
+<form method="post" class="card form-card">
+    <label asp-for="UserId">User</label>
+    <select asp-for="UserId">
+        <option value="">Select a user</option>
+        @foreach (var user in Model.Users)
+        {
+            <option value="@user.Id">@user.DisplayName (@user.UserPrincipalName)</option>
+        }
+    </select>
+    <label asp-for="Reason">Reason</label>
+    <textarea asp-for="Reason" rows="3" placeholder="Last working day, contract ended, ..."></textarea>
+    <p style="margin-top:1rem"><button class="btn btn-danger" type="submit">Run offboarding</button></p>
+</form>

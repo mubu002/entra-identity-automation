@@ -1,0 +1,29 @@
+@page
+@model IdentityAutomation.Web.Pages.Lifecycle.OnboardModel
+@{
+    ViewData["Title"] = "Joiner";
+}
+
+<h1>Joiner onboarding</h1>
+<p class="lead">Create the account, assign groups for the job function, and attach Microsoft 365 licences.</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-error">@Model.Error</div>
+}
+
+<form method="post" class="card form-card">
+    <label asp-for="Input.GivenName">Given name</label>
+    <input asp-for="Input.GivenName" />
+    <label asp-for="Input.Surname">Surname</label>
+    <input asp-for="Input.Surname" />
+    <label asp-for="Input.UserPrincipalName">User principal name</label>
+    <input asp-for="Input.UserPrincipalName" placeholder="firstname.lastname@nordlys.example" />
+    <label asp-for="Input.JobTitle">Job title</label>
+    <input asp-for="Input.JobTitle" />
+    <label asp-for="Input.Department">Department</label>
+    <input asp-for="Input.Department" />
+    <label asp-for="Input.Function">Job function</label>
+    <select asp-for="Input.Function" asp-items="Html.GetEnumSelectList<JobFunction>()"></select>
+    <p style="margin-top:1rem"><button class="btn" type="submit">Create account and assign access</button></p>
+</form>

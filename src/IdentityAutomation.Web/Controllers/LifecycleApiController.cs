@@ -1,0 +1,106 @@
+using IdentityAutomation.Application.Abstractions;
+using IdentityAutomation.Application.Lifecycle;
+using IdentityAutomation.Domain.Users;
+using IdentityAutomation.Web.Auth;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace IdentityAutomation.Web.Controllers;
+
+[ApiController]
+[Route("api")]
+[Authorize]
+public sealed class LifecycleApiController : ControllerBase
+{
+    private readonly IIdentityDirectory _directory;
+    private readonly LifecycleOrchestrator _orchestrator;
+    private readonly IAuditLog _auditLog;
+
+    public LifecycleApiController(
+        IIdentityDirectory directory,
+        LifecycleOrchestrator orchestrator,
+        IAuditLog auditLog)
+    {
+        _directory = directory;
+        _orchestrator = orchestrator;
+        _auditLog = auditLog;
+    }
+
+    [HttpGet("users")]
+    public async Task<ActionResult<IReadOnlyList<DirectoryUser>>> ListUsers(CancellationToken cancellationToken)
+    {
+        return Ok(await _directory.ListUsersAsync(cancellationToken));
+    }
+
+    [HttpGet("users/{id}")]
+    public async Task<ActionResult<DirectoryUser>> GetUser(string id, CancellationToken cancellationToken)
+    {
+        var user = await _directory.GetUserAsync(id, cancellationToken);
+        return user is null ? NotFound() : Ok(user);
+    }
+
+    [HttpPost("lifecycle/offboard")]
+    [Authorize(Policy = AuthorizationPolicies.CanManageLifecycle)]
+    public async Task<IActionResult> Offboard([FromBody] OffboardRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var run = await _orchestrator.OffboardAsync(request.UserId, User.ToActor(), request.Reason, cancellationToken);
+            return Ok(run);
+        }
+        catch (LifecycleException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("lifecycle/onboard")]
+    [Authorize(Policy = AuthorizationPolicies.CanManageLifecycle)]
+    public async Task<IActionResult> Onboard([FromBody] OnboardRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var run = await _orchestrator.OnboardAsync(
+                new JoinerRequest(
+                    request.GivenName,
+                    request.Surname,
+                    request.UserPrincipalName,
+                    request.JobTitle,
+                    request.Department,
+                    request.Function),
+                User.ToActor(),
+                cancellationToken);
+            return Ok(run);
+        }
+        catch (LifecycleException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpGet("lifecycle/runs/{id:guid}")]
+    [Authorize(Policy = AuthorizationPolicies.CanManageLifecycle)]
+    public async Task<IActionResult> GetRun(Guid id, CancellationToken cancellationToken)
+    {
+        var run = await _orchestrator.GetRunAsync(id, cancellationToken);
+        return run is null ? NotFound() : Ok(run);
+    }
+
+    [HttpGet("audit")]
+    [Authorize(Policy = AuthorizationPolicies.CanViewAudit)]
+    public async Task<IActionResult> Audit(CancellationToken cancellationToken)
+    {
+        var records = await _auditLog.QueryAsync(new AuditQuery(), cancellationToken);
+        return Ok(records);
+    }
+}
+
+public sealed record OffboardRequest(string UserId, string? Reason);
+
+public sealed record OnboardRequest(
+    string GivenName,
+    string Surname,
+    string UserPrincipalName,
+    string JobTitle,
+    string Department,
+    JobFunction Function);

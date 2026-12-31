@@ -1,0 +1,43 @@
+@page
+@model IdentityAutomation.Web.Pages.Audit.IndexModel
+@{
+    ViewData["Title"] = "Audit log";
+}
+
+<h1>Audit log</h1>
+<p class="lead">Append-only record of lifecycle actions: who, what, target, when and result. Visible to IT admins only.</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>When (UTC)</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Result</th>
+            <th>Detail</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var record in Model.Records)
+    {
+        <tr>
+            <td>@record.OccurredAt.UtcDateTime.ToString("u")</td>
+            <td>@record.ActorName<br /><span class="muted">@record.ActorRole</span></td>
+            <td>@record.Action</td>
+            <td>@record.TargetDisplayName</td>
+            <td>
+                @if (record.Result == "Success")
+                {
+                    <span class="badge badge-ok">Success</span>
+                }
+                else
+                {
+                    <span class="badge badge-fail">@record.Result</span>
+                }
+            </td>
+            <td>@record.Detail</td>
+        </tr>
+    }
+    </tbody>
+</table>

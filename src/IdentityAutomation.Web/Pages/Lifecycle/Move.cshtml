@@ -1,0 +1,32 @@
+@page "{id}"
+@model IdentityAutomation.Web.Pages.Lifecycle.MoveModel
+@{
+    ViewData["Title"] = "Mover";
+}
+
+@if (Model.DirectoryUser is null)
+{
+    <h1>User not found</h1>
+}
+else
+{
+    <h1>Move @Model.DirectoryUser.DisplayName</h1>
+    <p class="lead">Update the job profile and reconcile groups and licences with the new function.</p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-error">@Model.Error</div>
+    }
+
+    <form method="post" class="card form-card">
+        <label asp-for="Input.JobTitle">Job title</label>
+        <input asp-for="Input.JobTitle" />
+        <label asp-for="Input.Department">Department</label>
+        <input asp-for="Input.Department" />
+        <label asp-for="Input.Function">Job function</label>
+        <select asp-for="Input.Function" asp-items="Html.GetEnumSelectList<JobFunction>()"></select>
+        <label asp-for="Input.Reason">Reason</label>
+        <input asp-for="Input.Reason" />
+        <p style="margin-top:1rem"><button class="btn" type="submit">Apply mover changes</button></p>
+    </form>
+}

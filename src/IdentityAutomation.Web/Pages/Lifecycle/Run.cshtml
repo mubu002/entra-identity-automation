@@ -1,0 +1,50 @@
+@page "{id:guid}"
+@model IdentityAutomation.Web.Pages.Lifecycle.RunModel
+@{
+    ViewData["Title"] = "Run details";
+}
+
+@if (Model.Run is null)
+{
+    <h1>Run not found</h1>
+}
+else
+{
+    var run = Model.Run;
+    <h1>@run.Kind · @run.TargetDisplayName</h1>
+    <p class="lead">Started by @run.ActorName (@run.ActorRole) at @run.StartedAt.UtcDateTime.ToString("u")</p>
+
+    <div class="card">
+        <p><strong>Status:</strong> @run.Status</p>
+        @if (!string.IsNullOrWhiteSpace(run.Reason))
+        {
+            <p><strong>Reason:</strong> @run.Reason</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(run.TemporaryPassword) && run.Kind == LifecycleKind.Joiner)
+        {
+            <p><strong>Temporary password</strong> (shown once for the demo; force change at next sign-in in Entra ID):</p>
+            <div class="password-box">@run.TemporaryPassword</div>
+        }
+    </div>
+
+    <h2>Steps</h2>
+    <ul class="steps">
+        @foreach (var step in run.Steps)
+        {
+            <li>
+                <strong>@step.Name</strong>
+                <span class="badge @(step.Status == StepStatus.Succeeded ? "badge-ok" : step.Status == StepStatus.Failed ? "badge-fail" : "badge-run")">@step.Status</span>
+                <div class="muted">@step.Description</div>
+                @if (!string.IsNullOrWhiteSpace(step.Detail))
+                {
+                    <div>@step.Detail</div>
+                }
+            </li>
+        }
+    </ul>
+
+    <p>
+        <a class="btn btn-secondary" asp-page="/Directory/Details" asp-route-id="@run.TargetUserId">Open user</a>
+        <a asp-page="/Lifecycle/Runs">All runs</a>
+    </p>
+}

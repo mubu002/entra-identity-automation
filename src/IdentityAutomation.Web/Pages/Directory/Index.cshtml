@@ -1,0 +1,43 @@
+@page
+@model IdentityAutomation.Web.Pages.Directory.IndexModel
+@{
+    ViewData["Title"] = "Directory";
+}
+
+<h1>Directory</h1>
+<p class="lead">Seeded demo identities standing in for a Microsoft Entra ID tenant of roughly 900 users.</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>UPN</th>
+            <th>Department</th>
+            <th>Function</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var user in Model.Users)
+    {
+        <tr>
+            <td>@user.DisplayName</td>
+            <td>@user.UserPrincipalName</td>
+            <td>@user.Department</td>
+            <td>@user.Function</td>
+            <td>
+                @if (user.AccountEnabled)
+                {
+                    <span class="badge badge-ok">Enabled</span>
+                }
+                else
+                {
+                    <span class="badge badge-off">Disabled</span>
+                }
+            </td>
+            <td><a asp-page="/Directory/Details" asp-route-id="@user.Id">Open</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
