@@ -1,0 +1,34 @@
+@page
+@model IdentityAutomation.Web.Pages.Lifecycle.RunsModel
+@{
+    ViewData["Title"] = "Lifecycle runs";
+}
+
+<h1>Lifecycle runs</h1>
+<p class="lead">Joiner, mover and leaver executions with step-level status.</p>
+
+@if (Model.Runs.Count == 0)
+{
+    <p class="muted">No runs yet.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th>Started</th><th>Kind</th><th>Target</th><th>Actor</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var run in Model.Runs)
+        {
+            <tr>
+                <td>@run.StartedAt.UtcDateTime.ToString("u")</td>
+                <td>@run.Kind</td>
+                <td>@run.TargetDisplayName</td>
+                <td>@run.ActorName</td>
+                <td>@run.Status</td>
+                <td><a asp-page="/Lifecycle/Run" asp-route-id="@run.Id">Open</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

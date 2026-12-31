@@ -1,0 +1,47 @@
+@page "{id}"
+@model IdentityAutomation.Web.Pages.Directory.DetailsModel
+@{
+    ViewData["Title"] = Model.DirectoryUser?.DisplayName ?? "User";
+}
+
+@if (Model.DirectoryUser is null)
+{
+    <h1>User not found</h1>
+    <p><a asp-page="/Directory/Index">Back to directory</a></p>
+}
+else
+{
+    var user = Model.DirectoryUser;
+    <h1>@user.DisplayName</h1>
+    <p class="lead">@user.JobTitle · @user.Department</p>
+
+    <div class="card">
+        <p><strong>UPN:</strong> @user.UserPrincipalName</p>
+        <p><strong>Status:</strong>
+            @if (user.AccountEnabled)
+            {
+                <span class="badge badge-ok">Enabled</span>
+            }
+            else
+            {
+                <span class="badge badge-off">Disabled</span>
+            }
+        </p>
+        <p><strong>Function:</strong> @user.Function</p>
+        <p><strong>Groups:</strong>
+            @(user.GroupIds.Count == 0 ? "None" : string.Join(", ", user.GroupIds.Select(AccessCatalog.DisplayNameForGroup)))
+        </p>
+        <p><strong>Licences:</strong>
+            @(user.LicenseSkuIds.Count == 0 ? "None" : string.Join(", ", user.LicenseSkuIds.Select(AccessCatalog.DisplayNameForLicense)))
+        </p>
+        <p><strong>Session revocations:</strong> @user.SessionRevocationCount</p>
+    </div>
+
+    @if (Model.CanManage && user.AccountEnabled)
+    {
+        <p style="margin-top:1rem">
+            <a class="btn btn-secondary" asp-page="/Lifecycle/Move" asp-route-id="@user.Id">Move</a>
+            <a class="btn btn-danger" asp-page="/Lifecycle/Offboard" asp-route-userId="@user.Id">Offboard</a>
+        </p>
+    }
+}

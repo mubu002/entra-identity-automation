@@ -1,0 +1,34 @@
+@page
+@model IdentityAutomation.Web.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Demo sign-in";
+    Layout = "_Layout";
+}
+
+<div class="login-wrap">
+    <h1>Demo sign-in</h1>
+    <p class="lead">
+        Demo mode with mock data. No real directory is touched. Pick a seeded persona.
+        The app issues the same role claims that Entra ID app roles would emit, so authorization stays the same.
+        No password is required and no real credentials are accepted.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-error">@Model.Error</div>
+    }
+
+    <div class="persona-grid">
+        @foreach (var persona in Model.Personas)
+        {
+            <form method="post" class="card persona-card">
+                <h2>@persona.DisplayName</h2>
+                <p class="muted">@persona.Title</p>
+                <p><span class="role">@persona.Role</span></p>
+                <p>@persona.Summary</p>
+                <input type="hidden" name="personaId" value="@persona.Id" />
+                <button class="btn" type="submit">Continue as @persona.DisplayName.Split(' ')[0]</button>
+            </form>
+        }
+    </div>
+</div>

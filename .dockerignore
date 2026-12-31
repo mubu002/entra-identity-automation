@@ -1,0 +1,9 @@
+**/.git
+**/.vs
+**/bin
+**/obj
+**/*.db
+**/*.user
+**/TestResults
+README.md
+.github

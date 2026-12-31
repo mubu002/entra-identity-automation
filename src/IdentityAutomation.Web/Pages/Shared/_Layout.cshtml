@@ -1,0 +1,64 @@
+﻿@using Microsoft.Extensions.Options
+@inject IConfiguration Config
+@inject IOptions<AuthOptions> AuthOptions
+@{
+    var authMode = AuthOptions.Value.Mode;
+    var directoryMode = Config["Directory:Mode"] ?? "Mock";
+    var isDemo = string.Equals(authMode, AuthModes.Demo, StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Nordlys Identity</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (isDemo || string.Equals(directoryMode, "Mock", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="demo-banner">
+            DEMO MODE. Mock data only. No real directory is touched.
+            Auth: @authMode · Directory: @directoryMode
+        </div>
+    }
+    <header class="topbar">
+        <a class="brand" asp-page="/Index">Nordlys Identity</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav>
+                <a asp-page="/Index">Dashboard</a>
+                <a asp-page="/Directory/Index">Directory</a>
+                @if (User.IsInRole(AppRoles.HRManager) || User.IsInRole(AppRoles.ITAdmin))
+                {
+                    <a asp-page="/Lifecycle/Onboard">Joiner</a>
+                    <a asp-page="/Lifecycle/Offboard">Leaver</a>
+                    <a asp-page="/Lifecycle/Runs">Runs</a>
+                }
+                @if (User.IsInRole(AppRoles.ITAdmin))
+                {
+                    <a asp-page="/Audit/Index">Audit log</a>
+                }
+            </nav>
+            <div class="session">
+                <span class="who">@User.Identity.Name</span>
+                <span class="role">@(AppRoles.All.FirstOrDefault(User.IsInRole) ?? "Signed in")</span>
+                @if (isDemo)
+                {
+                    <a class="btn btn-ghost" asp-page="/Account/Logout">Sign out</a>
+                }
+                else
+                {
+                    <a class="btn btn-ghost" asp-area="MicrosoftIdentity" asp-controller="Account" asp-action="SignOut">Sign out</a>
+                }
+            </div>
+        }
+    </header>
+    <main class="container">
+        @RenderBody()
+    </main>
+    <footer class="footer">
+        Identity lifecycle automation for joiner, mover and leaver on Microsoft Entra ID.
+    </footer>
+</body>
+</html>

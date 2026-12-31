@@ -1,0 +1,66 @@
+﻿@page
+@model IdentityAutomation.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1>Identity lifecycle</h1>
+<p class="lead">Automate joiner, mover and leaver so leavers lose access the same day and every action is audited.</p>
+
+<div class="grid">
+    <div class="card">
+        <div class="muted">Directory users</div>
+        <div class="stat">@Model.UserCount</div>
+    </div>
+    <div class="card">
+        <div class="muted">Enabled accounts</div>
+        <div class="stat">@Model.EnabledCount</div>
+    </div>
+    <div class="card">
+        <div class="muted">Disabled accounts</div>
+        <div class="stat">@Model.DisabledCount</div>
+    </div>
+    <div class="card">
+        <div class="muted">Lifecycle runs</div>
+        <div class="stat">@Model.RunCount</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Signed in as @User.Identity?.Name</h2>
+    <p class="muted">Role <strong>@Model.Role</strong>. Employees can inspect the directory. HR and IT start lifecycle flows. Only IT admins can read the audit log.</p>
+    @if (Model.CanManage)
+    {
+        <p>
+            <a class="btn" asp-page="/Lifecycle/Onboard">Start joiner</a>
+            <a class="btn btn-danger" asp-page="/Lifecycle/Offboard">Start leaver</a>
+            <a class="btn btn-secondary" asp-page="/Directory/Index">Open directory</a>
+        </p>
+    }
+    else
+    {
+        <p><a class="btn btn-secondary" asp-page="/Directory/Index">Open directory</a></p>
+    }
+</div>
+
+@if (Model.RecentRuns.Count > 0)
+{
+    <h2>Recent runs</h2>
+    <table>
+        <thead>
+            <tr><th>When</th><th>Kind</th><th>Target</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var run in Model.RecentRuns)
+        {
+            <tr>
+                <td>@run.StartedAt.UtcDateTime.ToString("u")</td>
+                <td>@run.Kind</td>
+                <td>@run.TargetDisplayName</td>
+                <td>@run.Status</td>
+                <td><a asp-page="/Lifecycle/Run" asp-route-id="@run.Id">Details</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
