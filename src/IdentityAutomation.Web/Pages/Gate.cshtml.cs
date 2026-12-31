@@ -9,11 +9,13 @@ namespace IdentityAutomation.Web.Pages;
 public sealed class GateModel : PageModel
 {
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
     private readonly DemoGateRateLimiter _rateLimiter;
 
-    public GateModel(IConfiguration configuration, DemoGateRateLimiter rateLimiter)
+    public GateModel(IConfiguration configuration, IHostEnvironment environment, DemoGateRateLimiter rateLimiter)
     {
         _configuration = configuration;
+        _environment = environment;
         _rateLimiter = rateLimiter;
     }
 
@@ -26,6 +28,11 @@ public sealed class GateModel : PageModel
     public IActionResult OnGet()
     {
         GateEnabled = DemoGate.IsEnabled(_configuration);
+        if (!DemoGate.IsRequired(_environment, _configuration))
+        {
+            return RedirectToPage("/Account/Login");
+        }
+
         if (GateEnabled && HasValidCookie())
         {
             return RedirectToPage("/Account/Login");
