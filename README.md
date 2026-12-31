@@ -139,7 +139,7 @@ This is a working MVP, not a production IAM platform.
 - Graph group IDs in the demo catalog are placeholders until they are pointed at a real tenant.
 - SQLite on a hosted demo resets when the process restarts.
 
-Interview notes for the design are in [docs/ARCHITECTURE-WALKTHROUGH.md](docs/ARCHITECTURE-WALKTHROUGH.md).
+Design decisions are recorded in [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md).
 
 ## Licence
 
