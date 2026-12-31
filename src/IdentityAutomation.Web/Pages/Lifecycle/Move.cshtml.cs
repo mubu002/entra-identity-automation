@@ -48,6 +48,12 @@ public sealed class MoveModel : PageModel
     public async Task<IActionResult> OnPostAsync(string id, CancellationToken cancellationToken)
     {
         DirectoryUser = await _directory.GetUserAsync(id, cancellationToken);
+        if (DirectoryUser is { AccountEnabled: false })
+        {
+            Error = "Cannot move a disabled account. Re-enable or onboard a new identity instead.";
+            return Page();
+        }
+
         if (!ModelState.IsValid)
         {
             return Page();

@@ -18,6 +18,16 @@ else
         <div class="alert alert-error">@Model.Error</div>
     }
 
+    @if (!Model.DirectoryUser.AccountEnabled)
+    {
+        <div class="alert alert-error">
+            This account is disabled. A mover cannot restore groups or licences on a leaver.
+            Re-enable the account through a controlled process, or onboard a new identity.
+        </div>
+        <p><a asp-page="/Directory/Details" asp-route-id="@Model.DirectoryUser.Id">Back to user</a></p>
+    }
+    else
+    {
     <form method="post" class="card form-card">
         <label asp-for="Input.JobTitle">Job title</label>
         <input asp-for="Input.JobTitle" />
@@ -29,4 +39,5 @@ else
         <input asp-for="Input.Reason" />
         <p style="margin-top:1rem"><button class="btn" type="submit">Apply mover changes</button></p>
     </form>
+    }
 }
