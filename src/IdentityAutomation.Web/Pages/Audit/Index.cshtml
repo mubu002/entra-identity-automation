@@ -5,7 +5,44 @@
 }
 
 <h1>Audit log</h1>
-<p class="lead">Append-only record of lifecycle actions: who, what, target, when and result. Visible to IT admins only.</p>
+<p class="lead">Append-only record of lifecycle actions: who, what, target, when and result. Visible to IT admins only. Use the filters for an access review, then export the same result as CSV.</p>
+
+<form method="get" class="card" style="margin-bottom:1rem">
+    <div class="grid">
+        <div>
+            <label asp-for="Actor">Actor</label>
+            <input asp-for="Actor" />
+        </div>
+        <div>
+            <label asp-for="Target">Target</label>
+            <input asp-for="Target" />
+        </div>
+        <div>
+            <label asp-for="AuditAction">Action</label>
+            <input asp-for="AuditAction" placeholder="DisableAccount" />
+        </div>
+        <div>
+            <label asp-for="Result">Result</label>
+            <select asp-for="Result">
+                <option value="">Any</option>
+                <option>Success</option>
+                <option>Failure</option>
+            </select>
+        </div>
+        <div>
+            <label asp-for="From">From (UTC date)</label>
+            <input asp-for="From" type="date" />
+        </div>
+        <div>
+            <label asp-for="To">To (UTC date)</label>
+            <input asp-for="To" type="date" />
+        </div>
+    </div>
+    <p style="margin-top:1rem">
+        <button class="btn" type="submit">Apply filters</button>
+        <a class="btn btn-secondary" href="@Model.ExportUrl">Export CSV</a>
+    </p>
+</form>
 
 <table>
     <thead>

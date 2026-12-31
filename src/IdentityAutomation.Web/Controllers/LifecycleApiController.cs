@@ -1,4 +1,5 @@
 using IdentityAutomation.Application.Abstractions;
+using IdentityAutomation.Application.Audit;
 using IdentityAutomation.Application.Lifecycle;
 using IdentityAutomation.Domain.Lifecycle;
 using IdentityAutomation.Domain.Users;
@@ -95,11 +96,51 @@ public sealed class LifecycleApiController : ControllerBase
 
     [HttpGet("audit")]
     [Authorize(Policy = AuthorizationPolicies.CanViewAudit)]
-    public async Task<IActionResult> Audit(CancellationToken cancellationToken)
+    public async Task<IActionResult> Audit(
+        [FromQuery] string? actor,
+        [FromQuery] string? target,
+        [FromQuery] string? action,
+        [FromQuery] string? result,
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        CancellationToken cancellationToken)
     {
-        var records = await _auditLog.QueryAsync(new AuditQuery(), cancellationToken);
+        var records = await _auditLog.QueryAsync(BuildAuditQuery(actor, target, action, result, from, to), cancellationToken);
         return Ok(records);
     }
+
+    [HttpGet("audit/export")]
+    [Authorize(Policy = AuthorizationPolicies.CanViewAudit)]
+    public async Task<IActionResult> ExportAudit(
+        [FromQuery] string? actor,
+        [FromQuery] string? target,
+        [FromQuery] string? action,
+        [FromQuery] string? result,
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        CancellationToken cancellationToken)
+    {
+        var records = await _auditLog.QueryAsync(BuildAuditQuery(actor, target, action, result, from, to, take: 500), cancellationToken);
+        var csv = AuditCsvFormatter.Format(records);
+        return File(System.Text.Encoding.UTF8.GetBytes(csv), "text/csv", "audit-export.csv");
+    }
+
+    private static AuditQuery BuildAuditQuery(
+        string? actor,
+        string? target,
+        string? action,
+        string? result,
+        DateOnly? from,
+        DateOnly? to,
+        int take = 200) =>
+        new(
+            Take: take,
+            Actor: actor,
+            Target: target,
+            Action: action,
+            Result: result,
+            FromUtc: from is DateOnly fromDate ? new DateTimeOffset(fromDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) : null,
+            ToUtc: to is DateOnly toDate ? new DateTimeOffset(toDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero) : null);
 }
 
 public sealed record OffboardRequest(string UserId, string? Reason);
