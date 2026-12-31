@@ -4,6 +4,10 @@ At Innovasjon Norge (via Centric, 2022–2024) Mustafa Buga worked on a dedicate
 
 This repository is a .NET 8 application that automates that lifecycle against Microsoft Entra ID. The default configuration is a demo: seeded users, an in-memory mock of Microsoft Graph, and a labelled persona picker. No tenant and no API keys are required. Real Entra ID sign-in and real Graph calls are in the code and turn on with configuration.
 
+## How I built this
+
+I designed the architecture and the joiner, mover and leaver flows from the servicedesk and IAM work I did at Innovasjon Norge. The split between a demo directory and Microsoft Graph, the leaver step order, and the audit trail come from that experience: disable the account, kill sessions, then remove access, and write down who did it. I used AI as a pair programmer to speed up the implementation. I reviewed the generated changes, ran the tests, and walked the demo flows myself before treating the work as done.
+
 ## What is mocked and what is real
 
 | Piece | Demo (default) | Real mode |
