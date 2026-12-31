@@ -78,6 +78,7 @@ else
     builder.Services.AddRazorPages();
 }
 
+builder.Services.AddSingleton<DemoGateRateLimiter>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddAuthorization(options =>
 {
@@ -132,6 +133,29 @@ app.Use(async (context, next) =>
 });
 
 app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    var password = DemoGate.ReadPassword(context.RequestServices.GetRequiredService<IConfiguration>());
+    if (string.IsNullOrWhiteSpace(password) || IsGateExempt(context.Request.Path))
+    {
+        await next();
+        return;
+    }
+
+    if (DemoGate.ValidateTicket(password, context.Request.Cookies[DemoGate.CookieName]))
+    {
+        await next();
+        return;
+    }
+
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    context.Response.Redirect("/Gate");
+});
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -154,4 +178,10 @@ public partial class Program
 
         return configuration.GetSection(AuthOptions.SectionName)["Mode"] ?? AuthModes.Demo;
     }
+
+    private static bool IsGateExempt(PathString path) =>
+        path.StartsWithSegments("/Gate") ||
+        path.StartsWithSegments("/health") ||
+        path.StartsWithSegments("/css") ||
+        path.StartsWithSegments("/favicon.ico");
 }

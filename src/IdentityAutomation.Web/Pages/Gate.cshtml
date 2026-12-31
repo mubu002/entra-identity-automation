@@ -1,0 +1,32 @@
+@page
+@model IdentityAutomation.Web.Pages.GateModel
+@{
+    ViewData["Title"] = "Portfolio demo";
+    Layout = "_GateLayout";
+}
+
+<div class="login-wrap">
+    <h1>Portfolio demo</h1>
+    <p class="lead">
+        This is a portfolio demo of identity lifecycle automation. Enter the shared password
+        to open the demo. Mock data only. No real directory is touched.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-error">@Model.Error</div>
+    }
+
+    @if (!Model.GateEnabled)
+    {
+        <div class="alert alert-warn">The demo password is not configured yet. The app stays locked.</div>
+    }
+    else
+    {
+        <form method="post" class="card form-card">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" type="password" autocomplete="current-password" />
+            <p style="margin-top:1rem"><button class="btn" type="submit">Open demo</button></p>
+        </form>
+    }
+</div>
