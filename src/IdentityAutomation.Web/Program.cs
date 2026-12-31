@@ -18,7 +18,17 @@ Directory.CreateDirectory(dataDirectory);
 var sqlite = builder.Configuration.GetConnectionString("Audit")
              ?? $"Data Source={Path.Combine(dataDirectory, "identity-automation.db")}";
 
+if (string.Equals(authMode, AuthModes.Demo, StringComparison.OrdinalIgnoreCase))
+{
+    builder.Configuration["Directory:Mode"] = "Mock";
+}
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<DemoVisitorAccessor>();
+builder.Services.AddSingleton<IDemoVisitorAccessor>(sp => sp.GetRequiredService<DemoVisitorAccessor>());
 builder.Services.AddIdentityAutomationInfrastructure(builder.Configuration, sqlite);
+builder.Services.AddSingleton<IdentityAutomation.Infrastructure.Demo.IDemoVisitorIdAccessor>(sp =>
+    sp.GetRequiredService<DemoVisitorAccessor>());
 builder.Services.AddTransient<Microsoft.AspNetCore.Authentication.IClaimsTransformation, AppRoleClaimsTransformation>();
 
 if (string.Equals(authMode, AuthModes.EntraId, StringComparison.OrdinalIgnoreCase))
@@ -90,6 +100,36 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
 }
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'none'";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Cookies.TryGetValue(DemoVisitor.CookieName, out var visitorId) ||
+        string.IsNullOrWhiteSpace(visitorId) ||
+        visitorId.Length > 64)
+    {
+        visitorId = Guid.NewGuid().ToString("N");
+        context.Response.Cookies.Append(DemoVisitor.CookieName, visitorId, new CookieOptions
+        {
+            HttpOnly = true,
+            IsEssential = true,
+            SameSite = SameSiteMode.Lax,
+            Secure = context.Request.IsHttps
+        });
+    }
+
+    context.Items[DemoVisitor.ItemKey] = visitorId;
+    await next();
+});
 
 app.UseStaticFiles();
 app.UseRouting();

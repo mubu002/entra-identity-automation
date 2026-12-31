@@ -38,15 +38,12 @@ public sealed class AuditExportTests : IClassFixture<IdentityAutomationAppFactor
     [Fact]
     public async Task It_admin_can_filter_and_export_csv()
     {
-        var hr = Client();
-        await DemoAuthClient.SignInAsync(hr, DemoPersonas.HRManager);
-        var users = await hr.GetFromJsonAsync<List<UserDto>>("/api/users");
-        var target = users!.First(u => u.DisplayName == "Kari Moen");
-        var offboard = await hr.PostAsJsonAsync("/api/lifecycle/offboard", new { userId = target.Id, reason = "Access review sample" });
-        offboard.StatusCode.Should().Be(HttpStatusCode.OK);
-
         var admin = Client(followRedirects: true);
         await DemoAuthClient.SignInAsync(admin, DemoPersonas.ITAdmin);
+        var users = await admin.GetFromJsonAsync<List<UserDto>>("/api/users");
+        var target = users!.First(u => u.DisplayName == "Kari Moen");
+        var offboard = await admin.PostAsJsonAsync("/api/lifecycle/offboard", new { userId = target.Id, reason = "Access review sample" });
+        offboard.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var filtered = await admin.GetFromJsonAsync<List<AuditDto>>("/api/audit?action=DisableAccount&target=Kari");
         filtered.Should().NotBeNull();
@@ -59,7 +56,7 @@ public sealed class AuditExportTests : IClassFixture<IdentityAutomationAppFactor
         csv.Should().StartWith("OccurredAtUtc,ActorName,ActorRole,Action,TargetId,TargetDisplayName,Result,Detail,CorrelationId");
         csv.Should().Contain("DisableAccount");
         csv.Should().Contain("Kari Moen");
-        csv.Should().Contain("Henrik Dahl");
+        csv.Should().Contain("Sigrid Haugen");
 
         var page = await admin.GetAsync("/Audit?AuditAction=DisableAccount&Target=Kari");
         page.StatusCode.Should().Be(HttpStatusCode.OK);
