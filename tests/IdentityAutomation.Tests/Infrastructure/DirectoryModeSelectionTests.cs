@@ -13,7 +13,9 @@ public sealed class DirectoryModeSelectionTests
     public void Mock_mode_registers_the_in_memory_directory()
     {
         using var provider = BuildProvider("Mock");
-        provider.GetRequiredService<IIdentityDirectory>().Should().BeOfType<MockGraphDirectory>();
+        using var scope = provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IIdentityDirectory>()
+            .Should().BeOfType<IdentityAutomation.Infrastructure.Demo.VisitorIdentityDirectory>();
     }
 
     [Fact]
@@ -40,6 +42,7 @@ public sealed class DirectoryModeSelectionTests
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["Auth:Mode"] = string.Equals(mode, "Graph", StringComparison.OrdinalIgnoreCase) ? "EntraId" : "Demo",
                 ["Directory:Mode"] = mode,
                 ["Graph:TenantId"] = tenantId,
                 ["Graph:ClientId"] = clientId,
