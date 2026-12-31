@@ -6,7 +6,7 @@ This repository is a .NET 8 application that automates that lifecycle against Mi
 
 ## How I built this
 
-I designed the architecture and the joiner, mover and leaver flows from the servicedesk and IAM work I did at Innovasjon Norge. The split between a demo directory and Microsoft Graph, the leaver step order, and the audit trail come from that experience: disable the account, kill sessions, then remove access, and write down who did it. I used AI as a pair programmer to speed up the implementation. I reviewed the generated changes, ran the tests, and walked the demo flows myself before treating the work as done.
+I designed and directed this work. The architecture and the joiner, mover and leaver flows come from my servicedesk and IAM experience at Innovasjon Norge. I used AI as a pair programmer to speed up the implementation. I reviewed and approved every change myself.
 
 ## What is mocked and what is real
 
