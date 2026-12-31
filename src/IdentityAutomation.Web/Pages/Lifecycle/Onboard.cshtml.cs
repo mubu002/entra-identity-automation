@@ -46,6 +46,11 @@ public sealed class OnboardModel : PageModel
                     Input.Function),
                 User.ToActor(),
                 cancellationToken);
+            if (!string.IsNullOrWhiteSpace(run.TemporaryPassword))
+            {
+                TempData["JoinerTemporaryPassword"] = run.TemporaryPassword;
+            }
+
             return RedirectToPage("/Lifecycle/Run", new { id = run.Id });
         }
         catch (LifecycleException ex)

@@ -30,7 +30,7 @@ public sealed class SqliteLifecycleStore : ILifecycleStore
             existing.TargetDisplayName = run.TargetDisplayName;
             existing.Status = run.Status;
             existing.CompletedAt = run.CompletedAt;
-            existing.TemporaryPassword = run.TemporaryPassword;
+            existing.TemporaryPassword = null;
             existing.Reason = run.Reason;
 
             db.LifecycleSteps.RemoveRange(existing.Steps);
@@ -79,7 +79,7 @@ public sealed class SqliteLifecycleStore : ILifecycleStore
         Status = run.Status,
         StartedAt = run.StartedAt,
         CompletedAt = run.CompletedAt,
-        TemporaryPassword = run.TemporaryPassword,
+        TemporaryPassword = null,
         Steps = ToSteps(run)
     };
 
@@ -108,7 +108,7 @@ public sealed class SqliteLifecycleStore : ILifecycleStore
         Status = entity.Status,
         StartedAt = entity.StartedAt,
         CompletedAt = entity.CompletedAt,
-        TemporaryPassword = entity.TemporaryPassword,
+        TemporaryPassword = null,
         Steps = entity.Steps
             .OrderBy(s => s.Ordinal)
             .Select(s => new LifecycleStep

@@ -17,9 +17,11 @@ public sealed class RunModel : PageModel
     }
 
     public LifecycleRun? Run { get; private set; }
+    public string? OneTimeTemporaryPassword { get; private set; }
 
     public async Task OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
         Run = await _orchestrator.GetRunAsync(id, cancellationToken);
+        OneTimeTemporaryPassword = TempData["JoinerTemporaryPassword"] as string;
     }
 }

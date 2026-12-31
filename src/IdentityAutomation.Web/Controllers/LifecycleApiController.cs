@@ -1,5 +1,6 @@
 using IdentityAutomation.Application.Abstractions;
 using IdentityAutomation.Application.Lifecycle;
+using IdentityAutomation.Domain.Lifecycle;
 using IdentityAutomation.Domain.Users;
 using IdentityAutomation.Web.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -70,7 +71,7 @@ public sealed class LifecycleApiController : ControllerBase
                     request.Function),
                 User.ToActor(),
                 cancellationToken);
-            return Ok(run);
+            return Ok(WithoutSecrets(run));
         }
         catch (LifecycleException ex)
         {
@@ -83,7 +84,13 @@ public sealed class LifecycleApiController : ControllerBase
     public async Task<IActionResult> GetRun(Guid id, CancellationToken cancellationToken)
     {
         var run = await _orchestrator.GetRunAsync(id, cancellationToken);
-        return run is null ? NotFound() : Ok(run);
+        return run is null ? NotFound() : Ok(WithoutSecrets(run));
+    }
+
+    private static LifecycleRun WithoutSecrets(LifecycleRun run)
+    {
+        run.TemporaryPassword = null;
+        return run;
     }
 
     [HttpGet("audit")]

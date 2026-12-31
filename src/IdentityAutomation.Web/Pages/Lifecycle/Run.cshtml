@@ -20,10 +20,10 @@ else
         {
             <p><strong>Reason:</strong> @run.Reason</p>
         }
-        @if (!string.IsNullOrWhiteSpace(run.TemporaryPassword) && run.Kind == LifecycleKind.Joiner)
+        @if (!string.IsNullOrWhiteSpace(Model.OneTimeTemporaryPassword) && run.Kind == LifecycleKind.Joiner)
         {
-            <p><strong>Temporary password</strong> (shown once for the demo; force change at next sign-in in Entra ID):</p>
-            <div class="password-box">@run.TemporaryPassword</div>
+            <p><strong>Temporary password</strong> (shown once; force change at next sign-in in Entra ID):</p>
+            <div class="password-box">@Model.OneTimeTemporaryPassword</div>
         }
     </div>
 
