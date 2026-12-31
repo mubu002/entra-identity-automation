@@ -69,6 +69,12 @@ docker run --rm -p 8080:8080 entra-identity-automation
 dotnet test
 ```
 
+Leaver dry-run (no Graph call):
+
+```bash
+pwsh ./scripts/Invoke-Leaver.ps1 -UserPrincipalName lars.berg@nordlys.example -WhatIf
+```
+
 ## Configuration
 
 | Key | Environment variable | Default | Meaning |
@@ -128,7 +134,7 @@ This is a working MVP, not a production IAM platform.
 - Ticket triage is not built. A later page could classify access, password/MFA, hardware, software and other, with an offline classifier in demo mode and Azure OpenAI behind config.
 - There is no Bicep under `/infra` yet (Container Apps or App Service, Key Vault, managed identity, Log Analytics).
 - There is no deploy workflow. A later `workflow_dispatch` job can use `azure/login` with OIDC federated credentials and no stored client secret.
-- Joiner and leaver are not yet available as PowerShell (`Microsoft.Graph`) or Bash (`az` / Graph REST) scripts with `-WhatIf`.
+- A PowerShell leaver dry-run lives in `scripts/Invoke-Leaver.ps1`. A matching joiner script and Bash versions are not built yet.
 - The portal uses OIDC. SAML 2.0 is a separate Entra federation option for other apps; it is not implemented here.
 - Graph group IDs in the demo catalog are placeholders until they are pointed at a real tenant.
 - SQLite on a hosted demo resets when the process restarts.
