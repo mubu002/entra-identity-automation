@@ -135,14 +135,17 @@ app.Use(async (context, next) =>
 app.UseStaticFiles();
 app.Use(async (context, next) =>
 {
-    var password = DemoGate.ReadPassword(context.RequestServices.GetRequiredService<IConfiguration>());
-    if (string.IsNullOrWhiteSpace(password) || IsGateExempt(context.Request.Path))
+    var configuration = context.RequestServices.GetRequiredService<IConfiguration>();
+    var environment = context.RequestServices.GetRequiredService<IHostEnvironment>();
+    var password = DemoGate.ReadPassword(configuration);
+    if (!DemoGate.IsRequired(environment, configuration) || IsGateExempt(context.Request.Path))
     {
         await next();
         return;
     }
 
-    if (DemoGate.ValidateTicket(password, context.Request.Cookies[DemoGate.CookieName]))
+    if (!string.IsNullOrWhiteSpace(password) &&
+        DemoGate.ValidateTicket(password, context.Request.Cookies[DemoGate.CookieName]))
     {
         await next();
         return;
@@ -155,6 +158,25 @@ app.Use(async (context, next) =>
     }
 
     context.Response.Redirect("/Gate");
+});
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsPost(context.Request.Method) &&
+        (context.Request.Path.StartsWithSegments("/api/lifecycle") ||
+         context.Request.Path.StartsWithSegments("/Lifecycle")))
+    {
+        var limiter = context.RequestServices.GetRequiredService<DemoGateRateLimiter>();
+        var key = "lifecycle:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        if (limiter.IsBlocked(key))
+        {
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return;
+        }
+
+        limiter.RecordFailure(key);
+    }
+
+    await next();
 });
 app.UseRouting();
 app.UseAuthentication();

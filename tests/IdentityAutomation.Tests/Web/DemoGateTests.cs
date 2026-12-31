@@ -47,6 +47,21 @@ public sealed class DemoGateTests
     }
 
     [Fact]
+    public async Task Production_stays_locked_when_the_password_is_missing()
+    {
+        await using var factory = new ProductionAppFactory();
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var locked = await client.GetAsync("/Account/Login");
+        locked.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        locked.Headers.Location!.ToString().Should().Contain("/Gate");
+
+        var gate = await client.GetAsync("/Gate");
+        var html = await gate.Content.ReadAsStringAsync();
+        html.Should().Contain("not configured");
+    }
+
+    [Fact]
     public async Task Gate_blocks_after_repeated_failures()
     {
         await using var factory = new GatedAppFactory();
@@ -80,6 +95,16 @@ public sealed class DemoGateTests
             builder.UseSetting("Auth:Mode", "Demo");
             builder.UseSetting("Directory:Mode", "Mock");
             builder.UseSetting("DEMO_GATE_PASSWORD", Password);
+        }
+    }
+
+    private sealed class ProductionAppFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("Auth:Mode", "Demo");
+            builder.UseSetting("Directory:Mode", "Mock");
         }
     }
 }

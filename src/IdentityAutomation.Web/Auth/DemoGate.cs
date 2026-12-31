@@ -17,6 +17,9 @@ public static class DemoGate
     public static bool IsEnabled(IConfiguration configuration) =>
         !string.IsNullOrWhiteSpace(ReadPassword(configuration));
 
+    public static bool IsRequired(IHostEnvironment environment, IConfiguration configuration) =>
+        IsEnabled(configuration) || !environment.IsDevelopment();
+
     public static string CreateTicket(string password)
     {
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
