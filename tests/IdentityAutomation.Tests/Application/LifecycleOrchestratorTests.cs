@@ -103,6 +103,59 @@ public sealed class LifecycleOrchestratorTests
         await act.Should().ThrowAsync<LifecycleException>().WithMessage("*own account*");
     }
 
+    [Fact]
+    public async Task Leaver_runs_disable_then_revoke_then_groups_then_licences()
+    {
+        var inner = new MockGraphDirectory();
+        var tracking = new TrackingDirectory(inner);
+        var orchestrator = CreateOrchestrator(tracking, new InMemoryAuditLog(), new InMemoryLifecycleStore());
+        var target = (await inner.ListUsersAsync()).First(u => u.DisplayName == "Lars Berg");
+
+        await orchestrator.OffboardAsync(target.Id, new Actor("hr", "Henrik Dahl", AppRoles.HRManager), "Last day");
+
+        tracking.Calls.Should().ContainInOrder(
+            "DisableAccount",
+            "RevokeSignInSessions",
+            "RemoveGroupMember",
+            "RemoveLicense");
+        tracking.Calls.IndexOf("DisableAccount").Should().BeLessThan(tracking.Calls.IndexOf("RevokeSignInSessions"));
+        tracking.Calls.IndexOf("RevokeSignInSessions").Should().BeLessThan(tracking.Calls.IndexOf("RemoveGroupMember"));
+        tracking.Calls.LastIndexOf("RemoveGroupMember").Should().BeLessThan(tracking.Calls.IndexOf("RemoveLicense"));
+    }
+
+    [Fact]
+    public async Task Leaver_continues_after_a_failed_step_and_marks_the_run_partial()
+    {
+        var inner = new MockGraphDirectory();
+        var directory = new FailingRevokeDirectory(inner);
+        var audit = new InMemoryAuditLog();
+        var orchestrator = CreateOrchestrator(directory, audit, new InMemoryLifecycleStore());
+        var target = (await inner.ListUsersAsync()).First(u => u.DisplayName == "Mats Lie");
+
+        var run = await orchestrator.OffboardAsync(target.Id, new Actor("hr", "Henrik Dahl", AppRoles.HRManager), null);
+
+        run.Status.Should().Be(LifecycleStatus.Partial);
+        run.Steps.Single(s => s.Name == "DisableAccount").Status.Should().Be(StepStatus.Succeeded);
+        run.Steps.Single(s => s.Name == "RevokeSessions").Status.Should().Be(StepStatus.Failed);
+        run.Steps.Single(s => s.Name == "RemoveGroups").Status.Should().Be(StepStatus.Succeeded);
+        run.Steps.Single(s => s.Name == "RemoveLicenses").Status.Should().Be(StepStatus.Succeeded);
+
+        var updated = await inner.GetUserAsync(target.Id);
+        updated!.AccountEnabled.Should().BeFalse();
+        updated.GroupIds.Should().BeEmpty();
+        updated.LicenseSkuIds.Should().BeEmpty();
+
+        var records = await audit.QueryAsync(new AuditQuery(CorrelationId: run.Id.ToString("N")));
+        records.Should().Contain(r => r.Action == "RevokeSessions" && r.Result == AuditResults.Failure);
+        records.Should().Contain(r => r.Action == "RemoveLicenses" && r.Result == AuditResults.Success);
+    }
+
+    private static LifecycleOrchestrator CreateOrchestrator(
+        IIdentityDirectory directory,
+        IAuditLog audit,
+        ILifecycleStore store) =>
+        new(directory, audit, store, new FixedClock(), NullLogger<LifecycleOrchestrator>.Instance);
+
     private sealed class Harness
     {
         public required MockGraphDirectory Directory { get; init; }
@@ -176,5 +229,104 @@ public sealed class LifecycleOrchestratorTests
 
         public Task<IReadOnlyList<LifecycleRun>> ListRecentAsync(int take = 50, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<LifecycleRun>>(_runs.Values.Take(take).ToList());
+    }
+
+    private sealed class TrackingDirectory : IIdentityDirectory
+    {
+        private readonly IIdentityDirectory _inner;
+        public List<string> Calls { get; } = [];
+
+        public TrackingDirectory(IIdentityDirectory inner) => _inner = inner;
+
+        public Task<IReadOnlyList<DirectoryUser>> ListUsersAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListUsersAsync(cancellationToken);
+
+        public Task<DirectoryUser?> GetUserAsync(string userId, CancellationToken cancellationToken = default) =>
+            _inner.GetUserAsync(userId, cancellationToken);
+
+        public Task<DirectoryUser> CreateUserAsync(CreateDirectoryUserRequest request, CancellationToken cancellationToken = default) =>
+            _inner.CreateUserAsync(request, cancellationToken);
+
+        public Task UpdateUserAsync(UpdateDirectoryUserRequest request, CancellationToken cancellationToken = default) =>
+            _inner.UpdateUserAsync(request, cancellationToken);
+
+        public Task DisableAccountAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("DisableAccount");
+            return _inner.DisableAccountAsync(userId, cancellationToken);
+        }
+
+        public Task RevokeSignInSessionsAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("RevokeSignInSessions");
+            return _inner.RevokeSignInSessionsAsync(userId, cancellationToken);
+        }
+
+        public Task AddGroupMemberAsync(string userId, string groupId, CancellationToken cancellationToken = default) =>
+            _inner.AddGroupMemberAsync(userId, groupId, cancellationToken);
+
+        public Task RemoveGroupMemberAsync(string userId, string groupId, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("RemoveGroupMember");
+            return _inner.RemoveGroupMemberAsync(userId, groupId, cancellationToken);
+        }
+
+        public Task AssignLicenseAsync(string userId, string skuId, CancellationToken cancellationToken = default) =>
+            _inner.AssignLicenseAsync(userId, skuId, cancellationToken);
+
+        public Task RemoveLicenseAsync(string userId, string skuId, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("RemoveLicense");
+            return _inner.RemoveLicenseAsync(userId, skuId, cancellationToken);
+        }
+
+        public Task<IReadOnlyList<DirectoryGroup>> ListGroupsAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListGroupsAsync(cancellationToken);
+
+        public Task<IReadOnlyList<LicenseSku>> ListLicensesAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListLicensesAsync(cancellationToken);
+    }
+
+    private sealed class FailingRevokeDirectory : IIdentityDirectory
+    {
+        private readonly IIdentityDirectory _inner;
+
+        public FailingRevokeDirectory(IIdentityDirectory inner) => _inner = inner;
+
+        public Task<IReadOnlyList<DirectoryUser>> ListUsersAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListUsersAsync(cancellationToken);
+
+        public Task<DirectoryUser?> GetUserAsync(string userId, CancellationToken cancellationToken = default) =>
+            _inner.GetUserAsync(userId, cancellationToken);
+
+        public Task<DirectoryUser> CreateUserAsync(CreateDirectoryUserRequest request, CancellationToken cancellationToken = default) =>
+            _inner.CreateUserAsync(request, cancellationToken);
+
+        public Task UpdateUserAsync(UpdateDirectoryUserRequest request, CancellationToken cancellationToken = default) =>
+            _inner.UpdateUserAsync(request, cancellationToken);
+
+        public Task DisableAccountAsync(string userId, CancellationToken cancellationToken = default) =>
+            _inner.DisableAccountAsync(userId, cancellationToken);
+
+        public Task RevokeSignInSessionsAsync(string userId, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Revoke failed.");
+
+        public Task AddGroupMemberAsync(string userId, string groupId, CancellationToken cancellationToken = default) =>
+            _inner.AddGroupMemberAsync(userId, groupId, cancellationToken);
+
+        public Task RemoveGroupMemberAsync(string userId, string groupId, CancellationToken cancellationToken = default) =>
+            _inner.RemoveGroupMemberAsync(userId, groupId, cancellationToken);
+
+        public Task AssignLicenseAsync(string userId, string skuId, CancellationToken cancellationToken = default) =>
+            _inner.AssignLicenseAsync(userId, skuId, cancellationToken);
+
+        public Task RemoveLicenseAsync(string userId, string skuId, CancellationToken cancellationToken = default) =>
+            _inner.RemoveLicenseAsync(userId, skuId, cancellationToken);
+
+        public Task<IReadOnlyList<DirectoryGroup>> ListGroupsAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListGroupsAsync(cancellationToken);
+
+        public Task<IReadOnlyList<LicenseSku>> ListLicensesAsync(CancellationToken cancellationToken = default) =>
+            _inner.ListLicensesAsync(cancellationToken);
     }
 }
